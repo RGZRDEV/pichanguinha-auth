@@ -22,6 +22,9 @@ import org.springframework.stereotype.Service;
 public class RsaJwtService {
 
 	private static final long CLOCK_SKEW_SECONDS = 30L;
+	private static final long CHALLENGE_TTL_SECONDS = 300L;
+	private static final String CLAIM_PURPOSE = "purpose";
+	private static final String PURPOSE_2FA_CHALLENGE = "2fa_challenge";
 
 	private final RsaKeyProvider keyProvider;
 	private final RSASSASigner signer;
@@ -82,27 +85,12 @@ public class RsaJwtService {
 	}
 
 	public Optional<AuthPrincipal> verifyAccessToken(String token) {
-		if (token == null || token.isBlank()) {
-			return Optional.empty();
-		}
 		try {
-			SignedJWT jwt = SignedJWT.parse(token.trim());
-			if (!JWSAlgorithm.RS256.equals(jwt.getHeader().getAlgorithm())) {
+			JWTClaimsSet claims = parseAndVerifyClaims(token);
+			if (claims == null) {
 				return Optional.empty();
 			}
-			if (!jwt.verify(verifier)) {
-				return Optional.empty();
-			}
-			JWTClaimsSet claims = jwt.getJWTClaimsSet();
-			if (!issuer.equals(claims.getIssuer())) {
-				return Optional.empty();
-			}
-			Date exp = claims.getExpirationTime();
-			if (exp == null) {
-				return Optional.empty();
-			}
-			Instant now = clock.instant();
-			if (exp.toInstant().plusSeconds(CLOCK_SKEW_SECONDS).isBefore(now)) {
+			if (PURPOSE_2FA_CHALLENGE.equals(claims.getStringClaim(CLAIM_PURPOSE))) {
 				return Optional.empty();
 			}
 
@@ -114,6 +102,76 @@ public class RsaJwtService {
 			return Optional.of(new AuthPrincipal(userId, email, username, role));
 		} catch (Exception ex) {
 			return Optional.empty();
+		}
+	}
+
+	public String issueTwoFactorChallengeToken(UserAccount user) {
+		Instant now = clock.instant();
+		Instant expiresAt = now.plusSeconds(CHALLENGE_TTL_SECONDS);
+
+		JWTClaimsSet claims = new JWTClaimsSet.Builder()
+				.issuer(issuer)
+				.audience(audience)
+				.subject(user.getId().toString())
+				.jwtID(UUID.randomUUID().toString())
+				.issueTime(Date.from(now))
+				.expirationTime(Date.from(expiresAt))
+				.claim(CLAIM_PURPOSE, PURPOSE_2FA_CHALLENGE)
+				.build();
+
+		JWSHeader header = new JWSHeader.Builder(JWSAlgorithm.RS256)
+				.type(JOSEObjectType.JWT)
+				.keyID(keyProvider.keyId())
+				.build();
+
+		SignedJWT jwt = new SignedJWT(header, claims);
+		try {
+			jwt.sign(signer);
+			return jwt.serialize();
+		} catch (Exception ex) {
+			throw new IllegalStateException("Failed to sign RS256 2FA challenge token", ex);
+		}
+	}
+
+	public Optional<UUID> verifyTwoFactorChallengeToken(String token) {
+		try {
+			JWTClaimsSet claims = parseAndVerifyClaims(token);
+			if (claims == null || !PURPOSE_2FA_CHALLENGE.equals(claims.getStringClaim(CLAIM_PURPOSE))) {
+				return Optional.empty();
+			}
+			return Optional.of(UUID.fromString(claims.getSubject()));
+		} catch (Exception ex) {
+			return Optional.empty();
+		}
+	}
+
+	private JWTClaimsSet parseAndVerifyClaims(String token) {
+		if (token == null || token.isBlank()) {
+			return null;
+		}
+		try {
+			SignedJWT jwt = SignedJWT.parse(token.trim());
+			if (!JWSAlgorithm.RS256.equals(jwt.getHeader().getAlgorithm())) {
+				return null;
+			}
+			if (!jwt.verify(verifier)) {
+				return null;
+			}
+			JWTClaimsSet claims = jwt.getJWTClaimsSet();
+			if (!issuer.equals(claims.getIssuer())) {
+				return null;
+			}
+			Date exp = claims.getExpirationTime();
+			if (exp == null) {
+				return null;
+			}
+			Instant now = clock.instant();
+			if (exp.toInstant().plusSeconds(CLOCK_SKEW_SECONDS).isBefore(now)) {
+				return null;
+			}
+			return claims;
+		} catch (Exception ex) {
+			return null;
 		}
 	}
 

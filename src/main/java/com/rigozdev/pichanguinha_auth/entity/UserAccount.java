@@ -120,4 +120,21 @@ public class UserAccount {
 		this.enabled = enabled;
 		this.updatedAt = now;
 	}
+
+	public void setPendingTotpSecret(String encryptedSecret, Instant now) {
+		this.totpSecretEncrypted = encryptedSecret;
+		this.totpEnabled = false;
+		this.updatedAt = now;
+	}
+
+	public void enableTotp(Instant now) {
+		this.totpEnabled = true;
+		this.updatedAt = now;
+	}
+
+	public void disableTotp(Instant now) {
+		this.totpEnabled = false;
+		this.totpSecretEncrypted = null;
+		this.updatedAt = now;
+	}
 }
