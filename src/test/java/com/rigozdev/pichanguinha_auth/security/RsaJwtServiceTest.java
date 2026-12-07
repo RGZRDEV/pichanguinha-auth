@@ -10,7 +10,9 @@ import com.rigozdev.pichanguinha_auth.config.AppProperties;
 import com.rigozdev.pichanguinha_auth.config.AppProperties.AuthProperties;
 import com.rigozdev.pichanguinha_auth.config.AppProperties.CookieProperties;
 import com.rigozdev.pichanguinha_auth.config.AppProperties.JwtProperties;
+import com.rigozdev.pichanguinha_auth.config.AppProperties.MailProperties;
 import com.rigozdev.pichanguinha_auth.config.AppProperties.SecurityProperties;
+import com.rigozdev.pichanguinha_auth.config.AppProperties.TotpProperties;
 import com.rigozdev.pichanguinha_auth.entity.UserAccount;
 import com.rigozdev.pichanguinha_auth.entity.UserRole;
 import java.time.Clock;
@@ -30,11 +32,13 @@ class RsaJwtServiceTest {
 				new AuthProperties(
 						new JwtProperties("test-kid-1", "pichanguinha-auth", "pichanguinha-fc", null, null, 15, 30, 0),
 						new CookieProperties(false, "Lax", "/api/v1/auth"),
+						new TotpProperties(null, "Pichanguinha FC"),
 						false,
 						null,
 						"http://localhost:5173"
 				),
-				new SecurityProperties(List.of("http://localhost:5173"), 1000, 1000)
+				new SecurityProperties(List.of("http://localhost:5173"), 1000, 1000),
+				new MailProperties("log", "", "no-reply@test.local")
 		);
 	}
 

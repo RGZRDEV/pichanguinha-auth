@@ -43,6 +43,7 @@ public class AuthService {
 	private final RefreshTokenRepository refreshTokenRepository;
 	private final PasswordEncoder passwordEncoder;
 	private final RsaJwtService jwtService;
+	private final TwoFactorService twoFactorService;
 	private final AppProperties appProperties;
 	private final Clock clock;
 
@@ -52,9 +53,18 @@ public class AuthService {
 			RefreshTokenRepository refreshTokenRepository,
 			PasswordEncoder passwordEncoder,
 			RsaJwtService jwtService,
+			TwoFactorService twoFactorService,
 			AppProperties appProperties
 	) {
-		this(userRepository, refreshTokenRepository, passwordEncoder, jwtService, appProperties, Clock.systemUTC());
+		this(
+				userRepository,
+				refreshTokenRepository,
+				passwordEncoder,
+				jwtService,
+				twoFactorService,
+				appProperties,
+				Clock.systemUTC()
+		);
 	}
 
 	AuthService(
@@ -62,6 +72,7 @@ public class AuthService {
 			RefreshTokenRepository refreshTokenRepository,
 			PasswordEncoder passwordEncoder,
 			RsaJwtService jwtService,
+			TwoFactorService twoFactorService,
 			AppProperties appProperties,
 			Clock clock
 	) {
@@ -69,6 +80,7 @@ public class AuthService {
 		this.refreshTokenRepository = refreshTokenRepository;
 		this.passwordEncoder = passwordEncoder;
 		this.jwtService = jwtService;
+		this.twoFactorService = twoFactorService;
 		this.appProperties = appProperties;
 		this.clock = clock;
 	}
@@ -116,6 +128,38 @@ public class AuthService {
 
 		if (user == null || !user.isEnabled() || !passwordEncoder.matches(req.password(), user.getPasswordHash())) {
 			throw new UnauthorizedException("Credenciales inválidas.");
+		}
+
+		Instant now = clock.instant();
+		if (user.isTotpEnabled()) {
+			String challengeToken = jwtService.issueTwoFactorChallengeToken(user);
+			return new AuthSessionResult(AuthTokenResponse.twoFactorRequired(challengeToken), null, null);
+		}
+
+		user.recordLogin(now);
+		userRepository.save(user);
+
+		return issueSession(user, UUID.randomUUID(), userAgent, ipAddress, now);
+	}
+
+	@Transactional
+	public AuthSessionResult verifyTwoFactorLogin(
+			String challengeToken,
+			String code,
+			String userAgent,
+			String ipAddress
+	) {
+		UUID userId = jwtService.verifyTwoFactorChallengeToken(challengeToken)
+				.orElseThrow(() -> new UnauthorizedException("La sesión de verificación 2FA expiró o es inválida."));
+
+		UserAccount user = userRepository.findById(userId)
+				.orElseThrow(() -> new UnauthorizedException("Credenciales inválidas."));
+
+		if (!user.isEnabled() || !user.isTotpEnabled()) {
+			throw new UnauthorizedException("La verificación en dos pasos no está disponible para esta cuenta.");
+		}
+		if (!twoFactorService.verifyTotpOrConsumeRecoveryCode(user, code)) {
+			throw new UnauthorizedException("Código de verificación 2FA inválido.");
 		}
 
 		Instant now = clock.instant();
@@ -242,7 +286,7 @@ public class AuthService {
 				&& normalizedEmail.equalsIgnoreCase(configured.trim());
 	}
 
-	private static String generateOpaqueToken() {
+	public static String generateOpaqueToken() {
 		byte[] bytes = new byte[32];
 		SECURE_RANDOM.nextBytes(bytes);
 		return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);

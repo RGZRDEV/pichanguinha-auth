@@ -1,12 +1,17 @@
 package com.rigozdev.pichanguinha_auth.controller;
 
 import com.rigozdev.pichanguinha_auth.dto.AuthTokenResponse;
+import com.rigozdev.pichanguinha_auth.dto.ForgotPasswordRequest;
 import com.rigozdev.pichanguinha_auth.dto.LoginRequest;
+import com.rigozdev.pichanguinha_auth.dto.MessageResponse;
 import com.rigozdev.pichanguinha_auth.dto.RegisterRequest;
+import com.rigozdev.pichanguinha_auth.dto.ResetPasswordRequest;
+import com.rigozdev.pichanguinha_auth.dto.TwoFactorVerifyRequest;
 import com.rigozdev.pichanguinha_auth.security.AuthPrincipal;
 import com.rigozdev.pichanguinha_auth.security.RefreshCookieHelper;
 import com.rigozdev.pichanguinha_auth.service.AuthService;
 import com.rigozdev.pichanguinha_auth.service.AuthService.AuthSessionResult;
+import com.rigozdev.pichanguinha_auth.service.PasswordRecoveryService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
@@ -23,10 +28,16 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
 	private final AuthService authService;
+	private final PasswordRecoveryService passwordRecoveryService;
 	private final RefreshCookieHelper cookieHelper;
 
-	public AuthController(AuthService authService, RefreshCookieHelper cookieHelper) {
+	public AuthController(
+			AuthService authService,
+			PasswordRecoveryService passwordRecoveryService,
+			RefreshCookieHelper cookieHelper
+	) {
 		this.authService = authService;
+		this.passwordRecoveryService = passwordRecoveryService;
 		this.cookieHelper = cookieHelper;
 	}
 
@@ -52,6 +63,25 @@ public class AuthController {
 	) {
 		AuthSessionResult result = authService.login(
 				request,
+				httpRequest.getHeader("User-Agent"),
+				httpRequest.getRemoteAddr()
+		);
+		if (result.rawRefreshToken() == null) {
+			return ResponseEntity.ok(result.response());
+		}
+		return ResponseEntity.ok()
+				.header(HttpHeaders.SET_COOKIE, cookieHelper.buildRefreshCookie(result.rawRefreshToken()).toString())
+				.body(result.response());
+	}
+
+	@PostMapping("/2fa/verify")
+	public ResponseEntity<AuthTokenResponse> verifyTwoFactor(
+			@Valid @RequestBody TwoFactorVerifyRequest request,
+			HttpServletRequest httpRequest
+	) {
+		AuthSessionResult result = authService.verifyTwoFactorLogin(
+				request.challengeToken(),
+				request.code(),
 				httpRequest.getHeader("User-Agent"),
 				httpRequest.getRemoteAddr()
 		);
@@ -88,5 +118,19 @@ public class AuthController {
 		return ResponseEntity.noContent()
 				.header(HttpHeaders.SET_COOKIE, cookieHelper.clearRefreshCookie().toString())
 				.build();
+	}
+
+	@PostMapping("/forgot-password")
+	public MessageResponse forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+		passwordRecoveryService.requestPasswordReset(request.email());
+		return new MessageResponse(
+				"Si existe una cuenta asociada a ese correo, enviaremos las instrucciones para restablecer tu contraseña."
+		);
+	}
+
+	@PostMapping("/reset-password")
+	public MessageResponse resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+		passwordRecoveryService.resetPassword(request.token(), request.newPassword());
+		return new MessageResponse("Tu contraseña ha sido actualizada correctamente.");
 	}
 }

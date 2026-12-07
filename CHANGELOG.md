@@ -2,6 +2,16 @@
 
 Todos los cambios relevantes del servicio de autenticación se documentan en este archivo usando [Semantic Versioning](https://semver.org/) independiente respecto a `pichanguinha-fc` y `pichanguinha-fc-web`.
 
+## [0.2.0] - 2026-12-06
+
+### Added
+- **Recuperación de Contraseña por Correo y Verificación en Dos Pasos 2FA TOTP (`feat/recovery-and-2fa`):**
+  - `EmailSender` (`LoggingEmailSender` en desarrollo local + `ResendEmailSender` por HTTPS en producción) y `PasswordRecoveryService` con tokens opacos de un solo uso (30 min, almacenados como `SHA-256` en `password_reset_tokens`), respuesta genérica anti-enumeración en `POST /api/v1/auth/forgot-password` y revocación automática de todas las sesiones activas al confirmar `POST /api/v1/auth/reset-password`.
+  - `TotpService`: algoritmo RFC 6238 (`HMAC-SHA1`, 6 dígitos, paso 30 s, ventana ±1), cifrado **AES-256-GCM** de secretos TOTP en reposo (`v1:...`), generación de URI `otpauth://` y 8 códigos de respaldo legibles (`XXXX-XXXX`) hasheados con **Argon2id** en `user_recovery_codes`.
+  - Flujo de desafío 2FA en `RsaJwtService` + `AuthService` (`purpose="2fa_challenge"` de 5 min bloqueado en endpoints normales `/me`) y `POST /api/v1/auth/2fa/verify`.
+  - Nuevos endpoints protegidos en `TwoFactorController` (`/api/v1/me/2fa/{status,setup,enable,disable,recovery-codes/regenerate}`).
+  - Cobertura unitaria e integración añadida en `TotpServiceTest` y `RecoveryAndTwoFactorIntegrationTest` (`8/8` tests en verde).
+
 ## [0.1.0] - 2026-12-06
 
 ### Added
