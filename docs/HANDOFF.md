@@ -4,13 +4,17 @@
 
 ## Estado Actual
 
-- **Última actualización:** 2026-12-06 (desde macOS)
+- **Última actualización:** 2026-12-08 (desde macOS)
 - **Estado de Git:**
   - Rama activa: `develop` (sincronizada con `origin/develop` y `main`)
-  - Última release estable en `main`: **`v0.2.0`**
-  - Ramas publicadas en GitHub: `feat/auth-service-core`, `feat/recovery-and-2fa`
-- **Último hito:** Release **`v0.2.0`** completando la **Fase 5** (`feat/recovery-and-2fa`): recuperación de contraseña (`LoggingEmailSender` + `ResendEmailSender`, SHA-256 con revocación de sesiones) y 2FA TOTP RFC 6238 cifrado con AES-256-GCM + 8 códigos de respaldo Argon2id + challenge token JWT (`8/8` tests en verde).
+  - Última release estable en `main`: **`v0.2.1`**
+  - Ramas publicadas en GitHub: `feat/auth-service-core`, `feat/recovery-and-2fa`, `docs/swagger-and-environments`
+- **Entornos en vivo:**
+  - Producción (`main`): `https://auth.pichanguinha.dev` (Railway + `PostgresAuth` + Resend `mail.pichanguinha.dev`, `RS256` `kid=pichanguinha-auth-prod-1`)
+  - Swagger UI producción: `https://auth.pichanguinha.dev/swagger-ui.html`
+- **Último hito:** Release **`v0.2.1`** completando documentación integral (`README.md`, `DEPLOY.md`, `docs/ENVIRONMENTS.md`) y anotaciones OpenAPI/Swagger en los 6 controladores y 11 DTOs (`9/9` tests en verde).
 
-## Próximo Paso Exacto
+## Decisiones Técnicas Vigentes
 
-- Verificar en producción (Railway + Vercel): configurar `APP_JWT_PRIVATE_KEY_PEM`, `APP_TOTP_ENCRYPTION_KEY`, `APP_MAIL_PROVIDER=resend` + `APP_MAIL_RESEND_API_KEY`, y proxy `/auth-api/:path*` en `vercel.json`.
+- **Estrategia de entornos:** aislamiento estricto entre Local, Staging (`develop`) y Producción (`main`) documentado en [`docs/ENVIRONMENTS.md`](./ENVIRONMENTS.md).
+- **Flujo Git obligatorio:** `feat/*` / `fix/*` / `docs/*` desde `develop` → pruebas → `--no-ff` a `develop` (Staging) → `--no-ff` a `main` + tag SemVer anotado (Producción).
