@@ -2,6 +2,14 @@
 
 Todos los cambios relevantes del servicio de autenticación se documentan en este archivo usando [Semantic Versioning](https://semver.org/) independiente respecto a `pichanguinha-fc` y `pichanguinha-fc-web`.
 
+## [0.2.1] - 2026-12-08
+
+### Documentation & OpenAPI
+- **Swagger UI / OpenAPI 3 descriptivo (`docs/swagger-and-environments`):**
+  - `OpenApiConfig`: versión dinámica desde `BuildProperties`, descripción arquitectónica completa (Argon2id, RS256/JWKS, cookies `HttpOnly`, 2FA AES-256-GCM, recuperación Resend, RFC 7807), servidores auto-detectados (`/`, `https://auth.pichanguinha.dev`, `http://localhost:8082`) y esquemas `BearerAuth` + `RefreshCookie`.
+  - Anotaciones completas `@Tag`, `@Operation`, `@Parameter`, `@ApiResponses` y `@Schema` en los 6 controladores y 11 DTOs de entrada, con test dedicado en `AuthAndSecurityIntegrationTest` (`9/9` suites/tests en verde).
+- **Documentación integral del repositorio:** actualizado `README.md` y añadidos [`DEPLOY.md`](./DEPLOY.md) y [`docs/ENVIRONMENTS.md`](./docs/ENVIRONMENTS.md) definiendo aislamiento completo entre Local, Staging (`develop`) y Producción (`main`).
+
 ## [0.2.0] - 2026-12-06
 
 ### Added

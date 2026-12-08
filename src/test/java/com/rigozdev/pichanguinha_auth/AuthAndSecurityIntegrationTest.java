@@ -273,4 +273,23 @@ class AuthAndSecurityIntegrationTest {
 		mockMvc.perform(post("/api/v1/auth/refresh").cookie(adminCookie))
 				.andExpect(status().isUnauthorized());
 	}
+
+	@Test
+	void openApiDocsAndSwaggerUiExposeDocumentedEndpoints() throws Exception {
+		mockMvc.perform(get("/v3/api-docs"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.info.title", is("Pichanguinha Auth API")))
+				.andExpect(jsonPath("$.info.version", notNullValue()))
+				.andExpect(jsonPath("$.components.securitySchemes.BearerAuth.scheme", is("bearer")))
+				.andExpect(jsonPath("$.components.securitySchemes.RefreshCookie.name", is(RefreshCookieHelper.COOKIE_NAME)))
+				.andExpect(jsonPath("$.paths['/.well-known/jwks.json']", notNullValue()))
+				.andExpect(jsonPath("$.paths['/api/v1/auth/login']", notNullValue()))
+				.andExpect(jsonPath("$.paths['/api/v1/auth/2fa/verify']", notNullValue()))
+				.andExpect(jsonPath("$.paths['/api/v1/auth/forgot-password']", notNullValue()))
+				.andExpect(jsonPath("$.paths['/api/v1/me/2fa/setup']", notNullValue()))
+				.andExpect(jsonPath("$.paths['/api/v1/admin/users']", notNullValue()));
+
+		mockMvc.perform(get("/swagger-ui/index.html"))
+				.andExpect(status().isOk());
+	}
 }
