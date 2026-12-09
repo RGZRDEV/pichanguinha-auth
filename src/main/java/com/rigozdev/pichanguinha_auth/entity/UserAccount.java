@@ -38,6 +38,12 @@ public class UserAccount {
 	@Column(length = 240)
 	private String bio;
 
+	@Column(name = "time_format", nullable = false, length = 8)
+	private String timeFormat = "24h";
+
+	@Column(name = "preferred_theme", length = 10)
+	private String preferredTheme;
+
 	@Column(name = "totp_enabled", nullable = false)
 	private boolean totpEnabled;
 
@@ -73,6 +79,7 @@ public class UserAccount {
 		this.displayName = displayName;
 		this.passwordHash = passwordHash;
 		this.role = role;
+		this.timeFormat = "24h";
 		this.totpEnabled = false;
 		this.enabled = true;
 		this.createdAt = now;
@@ -87,6 +94,8 @@ public class UserAccount {
 	public UserRole getRole() { return role; }
 	public String getPreferredCompetitionCode() { return preferredCompetitionCode; }
 	public String getBio() { return bio; }
+	public String getTimeFormat() { return timeFormat; }
+	public String getPreferredTheme() { return preferredTheme; }
 	public boolean isTotpEnabled() { return totpEnabled; }
 	public String getTotpSecretEncrypted() { return totpSecretEncrypted; }
 	public boolean isEnabled() { return enabled; }
@@ -97,6 +106,21 @@ public class UserAccount {
 	public void updateProfile(String displayName, String bio, String preferredCompetitionCode, Instant now) {
 		this.displayName = displayName;
 		this.bio = bio;
+		this.preferredCompetitionCode = preferredCompetitionCode;
+		this.updatedAt = now;
+	}
+
+	public void updatePreferences(String timeFormat, String preferredTheme, Instant now) {
+		if (timeFormat != null && !timeFormat.isBlank()) {
+			this.timeFormat = timeFormat;
+		}
+		if (preferredTheme != null && !preferredTheme.isBlank()) {
+			this.preferredTheme = preferredTheme;
+		}
+		this.updatedAt = now;
+	}
+
+	public void setPreferredCompetitionCode(String preferredCompetitionCode, Instant now) {
 		this.preferredCompetitionCode = preferredCompetitionCode;
 		this.updatedAt = now;
 	}

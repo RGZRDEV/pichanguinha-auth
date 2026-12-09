@@ -22,6 +22,10 @@ public record UserProfileResponse(
 		String preferredCompetitionCode,
 		@Schema(description = "Biografía breve opcional (máximo 240 caracteres).", example = "Seguimos la Copa Libertadores y la Premier League.", nullable = true)
 		String bio,
+		@Schema(description = "Formato horario preferido para fechas y horarios (`24h` o `12h`).", example = "24h")
+		String timeFormat,
+		@Schema(description = "Tema visual guardado por el usuario (`dark` o `light`), o nulo si usa preferencia del navegador.", example = "light", nullable = true)
+		String preferredTheme,
 		@Schema(description = "Indica si la verificación en dos pasos (2FA TOTP) está activa en esta cuenta.", example = "true")
 		boolean totpEnabled,
 		@Schema(description = "Fecha y hora UTC de creación de la cuenta.", example = "2026-12-01T15:30:00Z")
@@ -38,6 +42,8 @@ public record UserProfileResponse(
 				user.getRole(),
 				user.getPreferredCompetitionCode(),
 				user.getBio(),
+				user.getTimeFormat() != null ? user.getTimeFormat() : "24h",
+				user.getPreferredTheme(),
 				user.isTotpEnabled(),
 				user.getCreatedAt(),
 				user.getLastLoginAt()
