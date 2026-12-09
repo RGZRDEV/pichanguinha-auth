@@ -54,7 +54,11 @@ public class AuthController {
 	@PostMapping("/register")
 	@Operation(
 			summary = "Registrar una nueva cuenta de usuario",
-			description = "Valida política de contraseña fuerte (10+ caracteres, mayúscula, minúscula y número/símbolo), hashea con **Argon2id**, asigna rol `USER` (o `ADMIN` si coincide con `APP_BOOTSTRAP_ADMIN_EMAIL`), entrega Access JWT `RS256` en el cuerpo y establece la cookie `HttpOnly` `pichanguinha_refresh`."
+			description = """
+					**Finalidad:** crear una cuenta nueva desde la página `/register` de la web e iniciar sesión automáticamente.
+					**Qué hace por dentro:** valida fortaleza de contraseña (10+ caracteres, mayúscula, minúscula y dígito/símbolo), la hashea con **Argon2id** (irreversible), asigna rol `USER` (o `ADMIN` si el correo coincide con `APP_BOOTSTRAP_ADMIN_EMAIL`), entrega el Access JWT `RS256` en el cuerpo JSON y fija la cookie `HttpOnly` `pichanguinha_refresh` (30 días) en el navegador.
+					**Efecto:** el usuario queda autenticado inmediatamente tanto en memoria (`accessToken`) como de forma persistente ante recargas `F5`.
+					"""
 	)
 	@ApiResponses({
 			@ApiResponse(responseCode = "201", description = "Cuenta creada e inicio de sesión emitido"),
@@ -79,7 +83,12 @@ public class AuthController {
 	@PostMapping("/login")
 	@Operation(
 			summary = "Iniciar sesión con correo o usuario",
-			description = "Autentica credenciales mediante **Argon2id**. Si la cuenta **no** tiene 2FA activo, entrega Access JWT `RS256` + cookie `HttpOnly` `pichanguinha_refresh`. Si **sí** tiene 2FA activo, responde `requiresTwoFactor: true` con un `challengeToken` de 5 min (sin cookie ni Access Token hasta validar en `/2fa/verify`)."
+			description = """
+					**Finalidad:** autenticar un usuario existente desde la página `/login` (acepta correo electrónico o nombre de usuario).
+					**Qué hace por dentro:** verifica la contraseña contra el hash `Argon2id` almacenado.
+					- Si la cuenta **no tiene 2FA activo**: registra una nueva sesión (IP + User-Agent), devuelve `accessToken` JWT `RS256` + `user` y emite la cookie `HttpOnly` `pichanguinha_refresh`.
+					- Si la cuenta **sí tiene 2FA activo**: devuelve `requiresTwoFactor: true` y un `challengeToken` temporal (5 min, bloqueado en `/api/v1/me/**`), **sin** emitir Access Token ni cookie hasta completar `POST /api/v1/auth/2fa/verify`.
+					"""
 	)
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Autenticación exitosa o desafío 2FA emitido (`requiresTwoFactor=true`)"),
@@ -107,7 +116,11 @@ public class AuthController {
 	@PostMapping("/2fa/verify")
 	@Operation(
 			summary = "Completar inicio de sesión con código 2FA o código de respaldo",
-			description = "Valida el `challengeToken` emitido por `/login` junto a un código TOTP de 6 dígitos (RFC 6238, ventana ±30 s) o un código de respaldo `XXXX-XXXX` (de un solo uso). Si es válido, emite Access JWT `RS256` y cookie `HttpOnly`."
+			description = """
+					**Finalidad:** segundo paso obligatorio del login cuando el usuario activó verificación en dos pasos (2FA).
+					**Qué hace por dentro:** valida el `challengeToken` emitido por `/login` y verifica el código TOTP de 6 dígitos (RFC 6238, ventana ±30 s) contra el secreto cifrado con `AES-256-GCM`, o bien consume un código de respaldo `XXXX-XXXX` (hasheado con `Argon2id`, válido una sola vez).
+					**Efecto:** si coincide, crea la sesión persistente, entrega Access JWT `RS256` y establece la cookie `HttpOnly`.
+					"""
 	)
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Verificación 2FA exitosa; sesión completa emitida"),
@@ -134,7 +147,11 @@ public class AuthController {
 	@SecurityRequirement(name = OpenApiConfig.REFRESH_COOKIE_SCHEME)
 	@Operation(
 			summary = "Rotar cookie de sesión y obtener un nuevo Access JWT",
-			description = "Lee la cookie `HttpOnly` `pichanguinha_refresh`, rota el token emitiendo uno nuevo dentro del mismo `family_id` y retorna un nuevo Access JWT `RS256`. Si detecta reuso fuera de la ventana de gracia, revoca automáticamente toda la familia de sesiones."
+			description = """
+					**Finalidad:** mantener la sesión viva al recargar el navegador (`F5`) o cuando el `accessToken` de 15 min expira antes de llamar a endpoints protegidos (`/me/**` o `/me/favorites/**`).
+					**Qué hace por dentro:** lee automáticamente la cookie `HttpOnly` `pichanguinha_refresh`, busca su hash `SHA-256`, rota el refresh token emitiendo uno nuevo dentro del mismo `family_id` y devuelve un nuevo `accessToken` RS256.
+					**Seguridad anti-robo:** si se detecta la reutilización de un token ya rotado fuera de la ventana de gracia, revoca de inmediato toda la familia de sesiones obligando a reautenticar.
+					"""
 	)
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Sesión rotada y nuevo Access JWT emitido"),
@@ -156,7 +173,10 @@ public class AuthController {
 	@PostMapping("/logout")
 	@Operation(
 			summary = "Cerrar sesión del dispositivo actual",
-			description = "Revoca la familia del refresh token asociado a la cookie actual y limpia la cookie `pichanguinha_refresh` (`Max-Age=0`)."
+			description = """
+					**Finalidad:** cerrar sesión cuando el usuario hace clic en «Salir» en el navegador actual sin afectar otros dispositivos.
+					**Qué hace por dentro:** revoca en base de datos la familia de refresh tokens asociada a la cookie actual y devuelve `Set-Cookie` con `Max-Age=0` para borrar `pichanguinha_refresh`.
+					"""
 	)
 	@ApiResponse(responseCode = "204", description = "Sesión cerrada y cookie eliminada")
 	public ResponseEntity<Void> logout(HttpServletRequest httpRequest) {
@@ -171,7 +191,10 @@ public class AuthController {
 	@SecurityRequirement(name = OpenApiConfig.BEARER_AUTH_SCHEME)
 	@Operation(
 			summary = "Cerrar todas las sesiones activas de la cuenta",
-			description = "Revoca todos los refresh tokens activos de la cuenta en todos los dispositivos y limpia la cookie actual."
+			description = """
+					**Finalidad:** botón de seguridad «Cerrar sesión en todos mis dispositivos» desde `/perfil`.
+					**Qué hace por dentro:** marca como revocados todos los refresh tokens vigentes asociados al `userId` autenticado y limpia la cookie actual.
+					"""
 	)
 	@ApiResponses({
 			@ApiResponse(responseCode = "204", description = "Todas las sesiones fueron revocadas"),
@@ -187,7 +210,13 @@ public class AuthController {
 	@PostMapping("/forgot-password")
 	@Operation(
 			summary = "Solicitar enlace de recuperación de contraseña",
-			description = "Si existe una cuenta habilitada con ese correo, invalida enlaces previos, genera un token opaco de un solo uso (30 min, almacenado como `SHA-256`) y lo envía por correo (`Resend` en producción o log en desarrollo). Siempre responde `200` con el mismo mensaje para evitar enumeración de correos."
+			description = """
+					**Finalidad:** primer paso cuando un usuario olvida su clave en `/forgot-password`.
+					**Qué hace por dentro:** si existe una cuenta habilitada con ese correo, invalida enlaces previos, genera un token opaco aleatorio de un solo uso (válido 30 min, almacenado como hash `SHA-256`) y envía el enlace `${APP_FRONTEND_BASE_URL}/reset-password?token=...`.
+					- En **Producción (`APP_MAIL_PROVIDER=resend`)**: envía correo real vía Resend desde `mail.pichanguinha.dev`.
+					- En **Local (`APP_MAIL_PROVIDER=log`)**: imprime la URL completa con el token en la consola del backend (`[LOCAL EMAIL]`) para que puedas copiarla sin cuenta de correo.
+					**Seguridad:** siempre responde `200` con el mismo mensaje genérico para impedir que un atacante descubra si un correo existe o no.
+					"""
 	)
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Solicitud procesada (respuesta genérica anti-enumeración)"),
@@ -204,7 +233,10 @@ public class AuthController {
 	@PostMapping("/reset-password")
 	@Operation(
 			summary = "Restablecer contraseña mediante token de recuperación",
-			description = "Valida fortaleza de la nueva contraseña, verifica que el token no esté expirado ni utilizado, lo marca como usado, guarda el nuevo hash `Argon2id` y **revoca todas las sesiones activas** del usuario."
+			description = """
+					**Finalidad:** segundo paso ejecutado desde `/reset-password?token=...`.
+					**Qué hace por dentro:** valida fortaleza de la nueva contraseña, verifica el hash `SHA-256` del token (que exista, no haya expirado ni sido usado), marca el token como consumido, guarda el nuevo hash `Argon2id` y **revoca todas las sesiones activas** del usuario por seguridad.
+					"""
 	)
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Contraseña actualizada y sesiones previas revocadas"),

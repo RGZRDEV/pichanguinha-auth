@@ -2,6 +2,17 @@
 
 Todos los cambios relevantes del servicio de autenticación se documentan en este archivo usando [Semantic Versioning](https://semver.org/) independiente respecto a `pichanguinha-fc` y `pichanguinha-fc-web`.
 
+## [0.2.2] - 2026-12-08
+
+### Documentation & OpenAPI
+- **Swagger / OpenAPI ultra-descriptivo (`docs/didactic-onboarding-swagger`):**
+  - Anotados con `@Schema(description, example)` los **11 DTOs de respuesta** (`AuthTokenResponse`, `UserProfileResponse`, `SessionInfoResponse`, `AdminUserResponse`, `PageResponse`, `HealthResponse`, `TwoFactorStatusResponse`, `TwoFactorSetupResponse`, `TwoFactorEnableResponse`, `RecoveryCodesResponse`, `MessageResponse`).
+  - Enriquecido `OpenApiConfig` con el mapa de roles de los 3 repositorios, guía paso a paso **"Cómo probar esta API desde Swagger UI"** y aclaración sobre `APP_SWAGGER_ENABLED` en producción.
+  - Ampliadas las descripciones `@Operation` en los 6 controladores explicando finalidad, cuándo se invoca desde el frontend/core y efectos internos.
+- **Onboarding didáctico multi-dispositivo:**
+  - Reescritura didáctica de [`README.md`](./README.md) con diagrama Mermaid del ecosistema, recorrido de sesión/F5/favoritos, requisitos (Git, JDK 25, Docker), paso a paso completo para macOS/Linux y Windows PowerShell, glosario de variables de entorno y tabla de troubleshooting.
+  - Alineado [`.env.example`](./.env.example) (`DB_PASSWORD=pichanguinha_dev_pwd` + `APP_SWAGGER_ENABLED=true`) y actualizado [`docs/ENVIRONMENTS.md`](./docs/ENVIRONMENTS.md).
+
 ## [0.2.1] - 2026-12-08
 
 ### Documentation & OpenAPI

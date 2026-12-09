@@ -52,7 +52,10 @@ public class UserProfileController {
 	@GetMapping("/profile")
 	@Operation(
 			summary = "Obtener perfil de la cuenta autenticada",
-			description = "Retorna datos públicos de la cuenta (`displayName`, `bio`, liga preferida, rol y estado 2FA). Nunca expone `passwordHash` ni secretos."
+			description = """
+					**Finalidad:** cargar la vista `/perfil` y sincronizar los datos actuales del usuario autenticado.
+					**Qué devuelve:** nombre visible, usuario, correo, liga preferida, biografía, rol y estado `totpEnabled` (nunca expone hashes de contraseña ni secretos TOTP).
+					"""
 	)
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Perfil obtenido"),
@@ -65,7 +68,10 @@ public class UserProfileController {
 	@PatchMapping("/profile")
 	@Operation(
 			summary = "Actualizar perfil del usuario",
-			description = "Actualiza `displayName`, `bio` (máx. 240 caracteres) y liga preferida. El rol permanece de solo lectura."
+			description = """
+					**Finalidad:** guardar cambios del formulario de edición en `/perfil`.
+					**Qué actualiza:** `displayName`, `bio` (máx. 240 caracteres) y liga preferida. El rol permanece inmutable por seguridad.
+					"""
 	)
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Perfil actualizado"),
@@ -82,7 +88,10 @@ public class UserProfileController {
 	@PutMapping("/password")
 	@Operation(
 			summary = "Cambiar contraseña de la cuenta",
-			description = "Verifica la contraseña actual contra `Argon2id`, valida política fuerte en la nueva clave y revoca todas las sesiones activas previas."
+			description = """
+					**Finalidad:** actualizar la clave desde `/perfil` cuando el usuario recuerda su contraseña actual.
+					**Qué hace por dentro:** verifica la clave actual con `Argon2id`, valida política fuerte en la nueva clave y revoca todas las sesiones activas previas en otros dispositivos.
+					"""
 	)
 	@ApiResponses({
 			@ApiResponse(responseCode = "204", description = "Contraseña actualizada y sesiones previas revocadas"),
@@ -100,7 +109,10 @@ public class UserProfileController {
 	@GetMapping("/sessions")
 	@Operation(
 			summary = "Listar sesiones activas de la cuenta",
-			description = "Devuelve los dispositivos/navegadores con refresh tokens vigentes e identifica la sesión actual mediante la cookie `pichanguinha_refresh`."
+			description = """
+					**Finalidad:** mostrar en `/perfil` la lista de dispositivos/navegadores donde la cuenta tiene sesión abierta.
+					**Cómo funciona:** consulta las sesiones vigentes no revocadas y marca `current = true` en la sesión que coincide con la cookie `pichanguinha_refresh` de la petición actual.
+					"""
 	)
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Listado de sesiones obtenido"),
@@ -119,7 +131,10 @@ public class UserProfileController {
 	@DeleteMapping("/sessions/{sessionId}")
 	@Operation(
 			summary = "Revocar una sesión específica",
-			description = "Revoca de inmediato la familia del refresh token seleccionado (cierra ese dispositivo)."
+			description = """
+					**Finalidad:** cerrar remotamente un dispositivo concreto desde la tabla de sesiones activas en `/perfil`.
+					**Efecto:** revoca la familia del refresh token seleccionado; la próxima vez que ese dispositivo intente refrescar su `accessToken` recibirá `401`.
+					"""
 	)
 	@ApiResponses({
 			@ApiResponse(responseCode = "204", description = "Sesión revocada"),

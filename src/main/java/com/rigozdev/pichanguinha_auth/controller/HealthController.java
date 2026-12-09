@@ -31,7 +31,10 @@ public class HealthController {
 	@GetMapping("/health")
 	@Operation(
 			summary = "Consultar estado de salud de pichanguinha-auth",
-			description = "Retorna el estado (`UP`), versión del artefacto, `keyId` activo de firma RSA y algoritmo `RS256`."
+			description = """
+					**Finalidad:** comprobación rápida (healthcheck) para verificar desde consola, navegador, Docker o Railway que el microservicio levantó correctamente.
+					**Qué devuelve:** estado `UP`, nombre del servicio, versión compilada, `keyId` activo de la llave RSA y algoritmo `RS256`.
+					"""
 	)
 	@ApiResponse(responseCode = "200", description = "Servicio operativo")
 	public HealthResponse health() {

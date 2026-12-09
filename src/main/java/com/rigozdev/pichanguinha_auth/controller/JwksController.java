@@ -22,7 +22,10 @@ public class JwksController {
 	@GetMapping(value = "/.well-known/jwks.json", produces = MediaType.APPLICATION_JSON_VALUE)
 	@Operation(
 			summary = "Obtener JSON Web Key Set (JWKS) público",
-			description = "Expone únicamente los parámetros públicos (`kty`, `kid`, `alg=RS256`, `n`, `e`) sin componente privado para que `pichanguinha-fc` verifique firmas JWT sin compartir secretos."
+			description = """
+					**Finalidad:** endpoint estándar OpenID/JWKS consumido automáticamente por `pichanguinha-fc` (Resource Server) y verificable en navegador para comprobar que el servidor de identidad publica su llave RSA.
+					**Qué hace por dentro:** expone **únicamente la parte pública** de la llave RSA-2048 activa (`kty`, `kid`, `alg=RS256`, `n`, `e`), sin componente privado. Así `pichanguinha-fc` puede validar firmas JWT de forma 100% autónoma sin consultar esta base de datos ni compartir secretos simétricos.
+					"""
 	)
 	@ApiResponse(responseCode = "200", description = "JWKS público obtenido")
 	public Map<String, Object> jwks() {
