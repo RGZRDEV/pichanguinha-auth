@@ -14,5 +14,15 @@ public record UpdateProfileRequest(
 		@Size(max = 240) String bio,
 
 		@Schema(description = "Código de competición favorita (ej. CHI, PL, CLI) o vacío", example = "CHI")
-		@Pattern(regexp = "^[A-Za-z0-9]{0,16}$", message = "preferredCompetitionCode must be alphanumeric up to 16 chars") String preferredCompetitionCode
-) {}
+		@Pattern(regexp = "^[A-Za-z0-9]{0,16}$", message = "preferredCompetitionCode must be alphanumeric up to 16 chars") String preferredCompetitionCode,
+
+		@Schema(description = "Formato horario preferido (`12h` o `24h`). Si es nulo, mantiene el actual.", example = "12h", allowableValues = {"12h", "24h"}, nullable = true)
+		@Pattern(regexp = "^(12h|24h)$", message = "timeFormat must be '12h' or '24h'") String timeFormat,
+
+		@Schema(description = "Tema visual preferido (`dark` o `light`). Si es nulo, mantiene el actual.", example = "light", allowableValues = {"dark", "light"}, nullable = true)
+		@Pattern(regexp = "^(dark|light)$", message = "preferredTheme must be 'dark' or 'light'") String preferredTheme
+) {
+	public UpdateProfileRequest(String displayName, String bio, String preferredCompetitionCode) {
+		this(displayName, bio, preferredCompetitionCode, null, null);
+	}
+}

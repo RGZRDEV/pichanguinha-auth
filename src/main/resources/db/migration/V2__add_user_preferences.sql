@@ -1,0 +1,2 @@
+ALTER TABLE users ADD COLUMN time_format VARCHAR(8) NOT NULL DEFAULT '24h';
+ALTER TABLE users ADD COLUMN preferred_theme VARCHAR(10);

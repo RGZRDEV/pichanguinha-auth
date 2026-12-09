@@ -2,6 +2,7 @@ package com.rigozdev.pichanguinha_auth.service;
 
 import com.rigozdev.pichanguinha_auth.dto.ChangePasswordRequest;
 import com.rigozdev.pichanguinha_auth.dto.SessionInfoResponse;
+import com.rigozdev.pichanguinha_auth.dto.UpdatePreferencesRequest;
 import com.rigozdev.pichanguinha_auth.dto.UpdateProfileRequest;
 import com.rigozdev.pichanguinha_auth.dto.UserProfileResponse;
 import com.rigozdev.pichanguinha_auth.entity.RefreshToken;
@@ -44,11 +45,29 @@ public class UserProfileService {
 	@Transactional
 	public UserProfileResponse updateProfile(UUID userId, UpdateProfileRequest req) {
 		UserAccount user = findUser(userId);
+		Instant now = Instant.now();
 		String bio = req.bio() != null && !req.bio().isBlank() ? req.bio().trim() : null;
 		String preferred = req.preferredCompetitionCode() != null && !req.preferredCompetitionCode().isBlank()
 				? req.preferredCompetitionCode().trim().toUpperCase(Locale.ROOT)
 				: null;
-		user.updateProfile(req.displayName().trim(), bio, preferred, Instant.now());
+		user.updateProfile(req.displayName().trim(), bio, preferred, now);
+		if (req.timeFormat() != null || req.preferredTheme() != null) {
+			user.updatePreferences(req.timeFormat(), req.preferredTheme(), now);
+		}
+		return UserProfileResponse.from(userRepository.save(user));
+	}
+
+	@Transactional
+	public UserProfileResponse updatePreferences(UUID userId, UpdatePreferencesRequest req) {
+		UserAccount user = findUser(userId);
+		Instant now = Instant.now();
+		user.updatePreferences(req.timeFormat(), req.preferredTheme(), now);
+		if (req.preferredCompetitionCode() != null) {
+			String preferred = !req.preferredCompetitionCode().isBlank()
+					? req.preferredCompetitionCode().trim().toUpperCase(Locale.ROOT)
+					: null;
+			user.setPreferredCompetitionCode(preferred, now);
+		}
 		return UserProfileResponse.from(userRepository.save(user));
 	}
 
