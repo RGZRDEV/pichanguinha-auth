@@ -42,7 +42,10 @@ public class TwoFactorController {
 	@GetMapping("/status")
 	@Operation(
 			summary = "Consultar estado de 2FA de la cuenta",
-			description = "Indica si TOTP está habilitado y cuántos códigos de respaldo permanecen sin usar."
+			description = """
+					**Finalidad:** consultar desde `/perfil` si la cuenta tiene activada la verificación en dos pasos y cuántos códigos de respaldo `XXXX-XXXX` quedan sin usar.
+					**Cuándo se llama:** al abrir la pestaña o sección de seguridad de `/perfil`.
+					"""
 	)
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Estado de 2FA obtenido"),
@@ -55,7 +58,11 @@ public class TwoFactorController {
 	@PostMapping("/setup")
 	@Operation(
 			summary = "Iniciar enrolamiento 2FA TOTP",
-			description = "Genera un secreto Base32 de 160 bits, lo guarda cifrado con `AES-256-GCM` como pendiente (sin activar 2FA aún) y retorna el secreto y la URI `otpauth://` para renderizar el QR localmente en el navegador."
+			description = """
+					**Finalidad:** generar el secreto inicial para mostrar el código QR en `/perfil` antes de confirmar el 2FA.
+					**Qué hace por dentro:** genera un secreto Base32 aleatorio de 160 bits, lo cifra con `AES-256-GCM` usando `APP_TOTP_ENCRYPTION_KEY` y lo guarda como pendiente (el 2FA **no** bloquea el login hasta completar `/enable`).
+					**Privacidad:** devuelve el secreto y la URI `otpauth://` para que el propio navegador dibuje el QR localmente sin enviar secretos a servicios externos.
+					"""
 	)
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Secreto y URI `otpauth://` generados"),
@@ -69,7 +76,10 @@ public class TwoFactorController {
 	@PostMapping("/enable")
 	@Operation(
 			summary = "Confirmar y activar 2FA con un código de 6 dígitos",
-			description = "Verifica el código TOTP ingresado contra el secreto pendiente, activa 2FA en la cuenta y genera 8 códigos de respaldo legibles (`XXXX-XXXX`, mostrados una sola vez y almacenados como hashes `Argon2id`)."
+			description = """
+					**Finalidad:** confirmar que la app autenticadora quedó bien vinculada al secreto pendiente y activar 2FA definitivamente.
+					**Qué hace por dentro:** valida el código TOTP de 6 dígitos (RFC 6238), activa `totpEnabled = true` y genera 8 códigos de respaldo legibles (`XXXX-XXXX`) que se muestran una única vez al usuario mientras en DB se guardan hasheados con `Argon2id`.
+					"""
 	)
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "2FA activado y 8 códigos de respaldo emitidos"),
@@ -87,7 +97,10 @@ public class TwoFactorController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	@Operation(
 			summary = "Desactivar 2FA en la cuenta",
-			description = "Exige contraseña actual y código TOTP (o de respaldo). Borra el secreto cifrado y todos los códigos de respaldo."
+			description = """
+					**Finalidad:** deshabilitar la protección en dos pasos desde `/perfil`.
+					**Seguridad:** exige contraseña actual válida y un código TOTP (o código de respaldo) para evitar desactivaciones no autorizadas si alguien dejó la sesión abierta. Borra el secreto cifrado y todos los códigos de respaldo.
+					"""
 	)
 	@ApiResponses({
 			@ApiResponse(responseCode = "204", description = "2FA desactivado correctamente"),
@@ -104,7 +117,10 @@ public class TwoFactorController {
 	@PostMapping("/recovery-codes/regenerate")
 	@Operation(
 			summary = "Regenerar 8 nuevos códigos de respaldo",
-			description = "Requiere contraseña actual y código TOTP (o respaldo vigente). Invalida inmediatamente los códigos anteriores y devuelve 8 nuevos códigos."
+			description = """
+					**Finalidad:** emitir 8 códigos de respaldo nuevos si el usuario agotó o extravió los anteriores.
+					**Qué hace por dentro:** verifica contraseña actual + código TOTP (o respaldo vigente), invalida todos los códigos previos y devuelve los 8 nuevos códigos en texto plano una sola vez.
+					"""
 	)
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "8 nuevos códigos generados"),
