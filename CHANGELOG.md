@@ -2,6 +2,14 @@
 
 Todos los cambios relevantes del servicio de autenticación se documentan en este archivo usando [Semantic Versioning](https://semver.org/) independiente respecto a `pichanguinha-fc` y `pichanguinha-fc-web`.
 
+## [0.3.0] - 2026-12-09
+
+### Added
+- **Preferencias persistentes por usuario (`feat/user-preferences-persistence`):**
+  - Nueva migración Flyway [`V2__add_user_preferences.sql`](./src/main/resources/db/migration/V2__add_user_preferences.sql) añadiendo `time_format` (`24h` por defecto) y `preferred_theme` (`dark` | `light`) en `users`.
+  - Nuevo DTO [`UpdatePreferencesRequest.java`](./src/main/java/com/rigozdev/pichanguinha_auth/dto/UpdatePreferencesRequest.java) y endpoint `PATCH /api/v1/me/preferences` en [`UserProfileController.java`](./src/main/java/com/rigozdev/pichanguinha_auth/controller/UserProfileController.java) documentado en Swagger/OpenAPI.
+  - Exposición y actualización opcional en [`UserProfileResponse.java`](./src/main/java/com/rigozdev/pichanguinha_auth/dto/UserProfileResponse.java) y [`UpdateProfileRequest.java`](./src/main/java/com/rigozdev/pichanguinha_auth/dto/UpdateProfileRequest.java), con cobertura de integración en [`AuthAndSecurityIntegrationTest.java`](./src/test/java/com/rigozdev/pichanguinha_auth/AuthAndSecurityIntegrationTest.java).
+
 ## [0.2.2] - 2026-12-08
 
 ### Documentation & OpenAPI
