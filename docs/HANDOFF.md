@@ -7,12 +7,12 @@
 - **Última actualización:** 2026-12-08 (desde macOS)
 - **Estado de Git:**
   - Rama activa: `develop` (sincronizada con `origin/develop` y `main`)
-  - Última release estable en `main`: **`v0.2.1`**
-  - Ramas publicadas en GitHub: `feat/auth-service-core`, `feat/recovery-and-2fa`, `docs/swagger-and-environments`
+  - Última release estable en `main`: **`v0.2.2`**
+  - Ramas publicadas en GitHub: `feat/auth-service-core`, `feat/recovery-and-2fa`, `docs/swagger-and-environments`, `docs/didactic-onboarding-swagger`
 - **Entornos en vivo:**
   - Producción (`main`): `https://auth.pichanguinha.dev` (Railway + `PostgresAuth` + Resend `mail.pichanguinha.dev`, `RS256` `kid=pichanguinha-auth-prod-1`)
-  - Swagger UI producción: `https://auth.pichanguinha.dev/swagger-ui.html`
-- **Último hito:** Release **`v0.2.1`** completando documentación integral (`README.md`, `DEPLOY.md`, `docs/ENVIRONMENTS.md`) y anotaciones OpenAPI/Swagger en los 6 controladores y 11 DTOs (`9/9` tests en verde).
+  - Swagger UI: en Local/Staging activo en `/swagger-ui.html`; en Producción deshabilitado por defecto salvo `APP_SWAGGER_ENABLED=true`.
+- **Último hito:** Release **`v0.2.2`** con documentación didáctica multi-dispositivo (`README.md`, `.env.example` alineado, `docs/ENVIRONMENTS.md`) y anotación OpenAPI/Swagger completa de los 11 DTOs de respuesta y 6 controladores.
 
 ## Decisiones Técnicas Vigentes
 

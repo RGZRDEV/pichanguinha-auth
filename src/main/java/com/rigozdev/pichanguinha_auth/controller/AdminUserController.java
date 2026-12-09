@@ -42,7 +42,10 @@ public class AdminUserController {
 	@GetMapping
 	@Operation(
 			summary = "Listar y buscar usuarios de forma paginada",
-			description = "Permite buscar por correo electrónico, nombre de usuario o nombre visible."
+			description = """
+					**Finalidad:** poblar el panel administrativo `/admin/usuarios` (acceso exclusivo para rol `ADMIN`).
+					**Cómo funciona:** pagina las cuentas registradas ordenadas por creación y permite filtrar opcionalmente con el parámetro `q` por correo electrónico, nombre de usuario o nombre visible.
+					"""
 	)
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Página de usuarios obtenida"),
@@ -63,7 +66,10 @@ public class AdminUserController {
 	@PatchMapping("/{userId}/role")
 	@Operation(
 			summary = "Cambiar rol de un usuario (`USER` ↔ `ADMIN`)",
-			description = "Asigna un nuevo rol de autorización que se reflejará en el próximo Access JWT o `/refresh`."
+			description = """
+					**Finalidad:** promover un usuario a administrador o degradarlo a usuario estándar desde `/admin/usuarios`.
+					**Efecto:** actualiza la columna `role` en PostgreSQL; el cambio se reflejará en el claim `role` la próxima vez que el usuario inicie sesión o ejecute `/refresh`.
+					"""
 	)
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Rol actualizado"),
@@ -83,7 +89,10 @@ public class AdminUserController {
 	@PatchMapping("/{userId}/status")
 	@Operation(
 			summary = "Activar o suspender una cuenta",
-			description = "Impide que un administrador suspenda su propia cuenta. Al suspender, los refresh tokens no pueden renovarse."
+			description = """
+					**Finalidad:** habilitar o suspender temporalmente el acceso de una cuenta desde `/admin/usuarios`.
+					**Seguridad:** impide que un administrador suspenda su propia cuenta. Mientras `enabled = false`, la cuenta no puede iniciar sesión ni renovar refresh tokens.
+					"""
 	)
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Estado actualizado"),
