@@ -3,6 +3,7 @@ package com.rigozdev.pichanguinha_auth.controller;
 import com.rigozdev.pichanguinha_auth.config.OpenApiConfig;
 import com.rigozdev.pichanguinha_auth.dto.ChangePasswordRequest;
 import com.rigozdev.pichanguinha_auth.dto.SessionInfoResponse;
+import com.rigozdev.pichanguinha_auth.dto.UpdatePreferencesRequest;
 import com.rigozdev.pichanguinha_auth.dto.UpdateProfileRequest;
 import com.rigozdev.pichanguinha_auth.dto.UserProfileResponse;
 import com.rigozdev.pichanguinha_auth.security.AuthPrincipal;
@@ -83,6 +84,26 @@ public class UserProfileController {
 			@Valid @RequestBody UpdateProfileRequest request
 	) {
 		return profileService.updateProfile(principal.userId(), request);
+	}
+
+	@PatchMapping("/preferences")
+	@Operation(
+			summary = "Actualizar preferencias persistentes de interfaz",
+			description = """
+					**Finalidad:** guardar al instante cambios de formato horario (`12h` / `24h`), tema (`dark` / `light`) o competición favorita desde el menú desplegable o `/perfil`.
+					**Qué hace por dentro:** actualiza únicamente los campos enviados (no nulos) en la cuenta autenticada y devuelve el perfil completo sincronizado.
+					"""
+	)
+	@ApiResponses({
+			@ApiResponse(responseCode = "200", description = "Preferencias guardadas"),
+			@ApiResponse(responseCode = "400", description = "Formato horario o tema inválido"),
+			@ApiResponse(responseCode = "401", description = "Bearer JWT ausente o inválido")
+	})
+	public UserProfileResponse updatePreferences(
+			@AuthenticationPrincipal AuthPrincipal principal,
+			@Valid @RequestBody UpdatePreferencesRequest request
+	) {
+		return profileService.updatePreferences(principal.userId(), request);
 	}
 
 	@PutMapping("/password")

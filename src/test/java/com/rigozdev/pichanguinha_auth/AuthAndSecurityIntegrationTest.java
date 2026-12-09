@@ -287,9 +287,60 @@ class AuthAndSecurityIntegrationTest {
 				.andExpect(jsonPath("$.paths['/api/v1/auth/2fa/verify']", notNullValue()))
 				.andExpect(jsonPath("$.paths['/api/v1/auth/forgot-password']", notNullValue()))
 				.andExpect(jsonPath("$.paths['/api/v1/me/2fa/setup']", notNullValue()))
+				.andExpect(jsonPath("$.paths['/api/v1/me/preferences']", notNullValue()))
 				.andExpect(jsonPath("$.paths['/api/v1/admin/users']", notNullValue()));
 
 		mockMvc.perform(get("/swagger-ui/index.html"))
 				.andExpect(status().isOk());
+	}
+
+	@Test
+	void persistsUserTimeFormatAndThemePreferencesAcrossProfileReads() throws Exception {
+		MvcResult regResult = mockMvc.perform(post("/api/v1/auth/register")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "email": "prefs@pichanguinha.cl",
+								  "username": "hincha_prefs",
+								  "displayName": "Hincha Prefs",
+								  "password": "MiClaveSegura123!"
+								}
+								"""))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.user.timeFormat", is("24h")))
+				.andReturn();
+
+		String jwt = (String) JsonParserFactory.getJsonParser()
+				.parseMap(regResult.getResponse().getContentAsString())
+				.get("accessToken");
+
+		// Rejects invalid timeFormat / theme
+		mockMvc.perform(patch("/api/v1/me/preferences")
+						.header(HttpHeaders.AUTHORIZATION, "Bearer " + jwt)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{ "timeFormat": "99h" }
+								"""))
+				.andExpect(status().isBadRequest());
+
+		// Updates timeFormat, preferredTheme and preferredCompetitionCode
+		mockMvc.perform(patch("/api/v1/me/preferences")
+						.header(HttpHeaders.AUTHORIZATION, "Bearer " + jwt)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{ "timeFormat": "12h", "preferredTheme": "light", "preferredCompetitionCode": "chi" }
+								"""))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.timeFormat", is("12h")))
+				.andExpect(jsonPath("$.preferredTheme", is("light")))
+				.andExpect(jsonPath("$.preferredCompetitionCode", is("CHI")));
+
+		// Reads persisted values back from GET /profile
+		mockMvc.perform(get("/api/v1/me/profile")
+						.header(HttpHeaders.AUTHORIZATION, "Bearer " + jwt))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.timeFormat", is("12h")))
+				.andExpect(jsonPath("$.preferredTheme", is("light")))
+				.andExpect(jsonPath("$.preferredCompetitionCode", is("CHI")));
 	}
 }
